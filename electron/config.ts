@@ -30,11 +30,14 @@ export interface WindowBounds {
   height: number
 }
 
+export type ThemePreference = 'light' | 'dark'
+
 export interface StoredConfig {
   credentials: StoredCredentials
   autoRefreshEnabled: boolean
   refreshIntervalSeconds: number
   thresholds: Partial<Record<ProviderId, number>>
+  theme: ThemePreference
   /** 主窗口上次的位置与尺寸，null 表示未记录 */
   window: WindowBounds | null
 }
@@ -74,6 +77,9 @@ export class ConfigStore {
       }
       if (parsed.thresholds && typeof parsed.thresholds === 'object') {
         config.thresholds = { ...parsed.thresholds }
+      }
+      if (parsed.theme === 'light' || parsed.theme === 'dark') {
+        config.theme = parsed.theme
       }
       config.window = this.migrateWindowBounds(parsed.window)
 
@@ -206,6 +212,19 @@ export class ConfigStore {
     })
   }
 
+  readTheme(): ThemePreference {
+    return this.read().theme
+  }
+
+  async saveTheme(theme: ThemePreference): Promise<void> {
+    await this.runExclusive(() => {
+      const config = this.read()
+      if (config.theme === theme) return
+      config.theme = theme
+      this.write(config)
+    })
+  }
+
   readWindowBounds(): WindowBounds | null {
     return this.read().window
   }
@@ -268,6 +287,7 @@ export class ConfigStore {
       autoRefreshEnabled: DEFAULT_SETTINGS.autoRefreshEnabled,
       refreshIntervalSeconds: DEFAULT_SETTINGS.refreshIntervalSeconds,
       thresholds: {},
+      theme: 'dark',
       window: null,
     }
   }

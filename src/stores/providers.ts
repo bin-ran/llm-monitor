@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import type { BackupActionResult } from '../shared/backup'
+import { recordSnapshots } from '../utils/balance-history'
 import {
   DEFAULT_SETTINGS,
   PROVIDER_IDS,
@@ -61,6 +62,8 @@ export const useProvidersStore = defineStore('providers', () => {
   const isEncryptionAvailable = ref(true)
   const isRefreshing = ref(false)
   const lastUpdatedAt = ref(0)
+  const hasInitialRefresh = ref(false)
+  const historyTick = ref(0)
 
   const cards = computed<ProviderCardModel[]>(() =>
     PROVIDER_IDS.map((providerId) => {
@@ -98,6 +101,8 @@ export const useProvidersStore = defineStore('providers', () => {
     for (const result of list) {
       results.value[result.providerId] = result
     }
+    recordSnapshots(list)
+    historyTick.value += 1
     lastUpdatedAt.value = Date.now()
   }
 
@@ -105,11 +110,21 @@ export const useProvidersStore = defineStore('providers', () => {
     applyConfig(await window.llmMonitor.getConfig())
   }
 
+  /** 首次进入时自动初始化并拉取一次余额，避免视图切换时重复打接口 */
+  async function ensureReady(): Promise<void> {
+    await init()
+    if (!hasInitialRefresh.value) {
+      hasInitialRefresh.value = true
+      await refresh()
+    }
+  }
+
   async function refresh(): Promise<void> {
     if (isRefreshing.value) return
     isRefreshing.value = true
     try {
       applyResults(await window.llmMonitor.refreshBalances())
+      hasInitialRefresh.value = true
     } finally {
       isRefreshing.value = false
     }
@@ -119,6 +134,8 @@ export const useProvidersStore = defineStore('providers', () => {
   async function refreshOne(providerId: ProviderId): Promise<ProviderResult> {
     const result = await window.llmMonitor.refreshProvider(providerId)
     results.value[providerId] = result
+    recordSnapshots([result])
+    historyTick.value += 1
     lastUpdatedAt.value = Date.now()
     return result
   }
@@ -177,10 +194,12 @@ export const useProvidersStore = defineStore('providers', () => {
     isEncryptionAvailable,
     isRefreshing,
     lastUpdatedAt,
+    historyTick,
     cards,
     configuredCards,
     configuredCount,
     init,
+    ensureReady,
     refresh,
     refreshOne,
     saveCredential,

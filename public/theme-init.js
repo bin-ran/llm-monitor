@@ -3,7 +3,7 @@
 ;(function () {
   const prefersDark =
     window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-  const setting = localStorage.getItem('color-schema') || 'light'
-  const mode = setting === 'dark' || (setting === 'auto' && prefersDark) ? 'dark' : 'light'
+  const setting = localStorage.getItem('color-schema') || 'dark'
+  const mode = setting === 'light' || (setting === 'auto' && !prefersDark) ? 'light' : 'dark'
   document.documentElement.setAttribute('data-theme', mode)
 })()

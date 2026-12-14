@@ -97,13 +97,34 @@ export interface AppConfigView {
   isEncryptionAvailable: boolean
 }
 
+export const BALANCE_SCOPE = {
+  LLM: 'llm',
+  CLOUD_ACCOUNT: 'cloud-account',
+} as const
+
+export type BalanceScope = (typeof BALANCE_SCOPE)[keyof typeof BALANCE_SCOPE]
+
+export const BREAKDOWN_MODE = {
+  CASH_AND_GIFT: 'cash-and-gift',
+  TOTAL_ONLY: 'total-only',
+  AVAILABLE_AND_CASH: 'available-and-cash',
+} as const
+
+export type BreakdownMode = (typeof BREAKDOWN_MODE)[keyof typeof BREAKDOWN_MODE]
+
 export interface ProviderMeta {
   id: ProviderId
   label: string
   /** 控制台地址，用于跳转充值与查看账单 */
   homepage: string
-  /** 余额币种 */
+  /** 默认币种（部分平台支持接口动态返回币种） */
   currency: string
+  /** 余额作用域：专用模型额度 vs 云厂商主账号通用余额 */
+  balanceScope: BalanceScope
+  /** 余额构成拆解方式 */
+  breakdownMode: BreakdownMode
+  /** 金额统计口径说明 */
+  accountingNote: string
   credentialKind: CredentialKind
   credentialFields: CredentialField[]
   /** 需要网页登录的平台，登录窗口地址 */
@@ -126,6 +147,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: 'DeepSeek',
     homepage: 'https://platform.deepseek.com',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.LLM,
+    breakdownMode: BREAKDOWN_MODE.CASH_AND_GIFT,
+    accountingNote: '返回总可用余额，并拆分为充值余额与赠送余额',
     credentialKind: CREDENTIAL_KIND.API_KEY,
     credentialFields: [API_KEY_FIELD],
     loginUrl: '',
@@ -136,6 +160,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: 'Kimi',
     homepage: 'https://platform.kimi.com',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.LLM,
+    breakdownMode: BREAKDOWN_MODE.CASH_AND_GIFT,
+    accountingNote: '返回可用余额，并拆分为现金与代金券',
     credentialKind: CREDENTIAL_KIND.API_KEY,
     credentialFields: [API_KEY_FIELD],
     loginUrl: '',
@@ -146,6 +173,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: '智谱 GLM',
     homepage: 'https://open.bigmodel.cn',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.LLM,
+    breakdownMode: BREAKDOWN_MODE.TOTAL_ONLY,
+    accountingNote: '接口仅返回当前可用总额，不拆分现金与赠送余额',
     credentialKind: CREDENTIAL_KIND.API_KEY,
     credentialFields: [API_KEY_FIELD],
     loginUrl: '',
@@ -156,6 +186,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: 'MiniMax',
     homepage: 'https://platform.minimaxi.com',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.LLM,
+    breakdownMode: BREAKDOWN_MODE.CASH_AND_GIFT,
+    accountingNote: '返回可用总额，并拆分为现金与代金券',
     credentialKind: CREDENTIAL_KIND.API_KEY,
     credentialFields: [API_KEY_FIELD],
     loginUrl: '',
@@ -166,6 +199,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: '小米 MiMo',
     homepage: 'https://platform.xiaomimimo.com',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.LLM,
+    breakdownMode: BREAKDOWN_MODE.CASH_AND_GIFT,
+    accountingNote: '返回总余额与币种（随账号动态返回），并拆分为现金与赠送',
     credentialKind: CREDENTIAL_KIND.COOKIE,
     credentialFields: [
       {
@@ -184,6 +220,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: '千问AI平台',
     homepage: 'https://platform.qianwenai.com/home',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.CLOUD_ACCOUNT,
+    breakdownMode: BREAKDOWN_MODE.AVAILABLE_AND_CASH,
+    accountingNote: '查询阿里云整个账号可用额度与现金可用（含其他云服务共用，无赠送拆分）',
     credentialKind: CREDENTIAL_KIND.ACCESS_KEY,
     credentialFields: [
       {
@@ -210,6 +249,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
     label: '腾讯 TokenHub',
     homepage: 'https://console.cloud.tencent.com/tokenhub',
     currency: CURRENCY.CNY,
+    balanceScope: BALANCE_SCOPE.CLOUD_ACCOUNT,
+    breakdownMode: BREAKDOWN_MODE.CASH_AND_GIFT,
+    accountingNote: '查询腾讯云整个账号 RealBalance（分转元），并拆分为现金账户与赠送账户',
     credentialKind: CREDENTIAL_KIND.ACCESS_KEY,
     credentialFields: [
       {

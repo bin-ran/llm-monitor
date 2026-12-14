@@ -19,6 +19,8 @@ export interface ILlmMonitorApi {
   refreshProvider(providerId: ProviderId): Promise<ProviderResult>
   openConsole(providerId: ProviderId): Promise<void>
   startLogin(providerId: ProviderId): Promise<LoginResult>
+  syncTheme(isDark: boolean): Promise<void>
+  hasTitleBarOverlay: boolean
   onBalancesUpdated(callback: (results: ProviderResult[]) => void): () => void
 }
 

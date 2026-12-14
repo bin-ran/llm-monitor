@@ -1,4 +1,4 @@
-import { dialog, ipcMain, shell } from 'electron'
+import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import fs from 'node:fs/promises'
 
 import { assertBackupPassword } from './backup'
@@ -28,7 +28,12 @@ function toCredential(value: unknown): ProviderCredential {
   return credential
 }
 
-export function registerIpcHandlers(): void {
+const TITLEBAR_THEME = {
+  light: { color: '#ffffff', symbolColor: '#475569', bg: '#f2f5f8' },
+  dark: { color: '#0b1220', symbolColor: '#94a3b8', bg: '#070b12' },
+} as const
+
+export function registerIpcHandlers(getWindow?: () => BrowserWindow | null): void {
   ipcMain.handle('config:get', () => configStore.buildConfigView())
 
   ipcMain.handle('config:save-credential', async (_event, providerId: unknown, values: unknown) => {
@@ -110,4 +115,15 @@ export function registerIpcHandlers(): void {
   })
 
   ipcMain.handle('login:mimo', () => mimoLoginFlow.open())
+
+  ipcMain.handle('theme:sync', async (_event, isDark: unknown) => {
+    const mode = isDark ? 'dark' : 'light'
+    await configStore.saveTheme(mode)
+    if (process.platform !== 'win32') return
+    const win = getWindow?.()
+    if (!win || win.isDestroyed()) return
+    const palette = TITLEBAR_THEME[mode]
+    win.setTitleBarOverlay({ color: palette.color, symbolColor: palette.symbolColor, height: 48 })
+    win.setBackgroundColor(palette.bg)
+  })
 }

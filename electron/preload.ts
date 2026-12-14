@@ -42,6 +42,11 @@ const api = {
   startLogin: (providerId: ProviderId): Promise<LoginResult> =>
     ipcRenderer.invoke('login:mimo', providerId),
 
+  /** 同步窗口标题栏主题（Windows titleBarOverlay） */
+  syncTheme: (isDark: boolean): Promise<void> => ipcRenderer.invoke('theme:sync', isDark),
+
+  hasTitleBarOverlay: process.platform === 'win32',
+
   /** 订阅主进程自动刷新的结果，返回取消订阅函数 */
   onBalancesUpdated: (callback: (results: ProviderResult[]) => void): (() => void) => {
     const listener = (_event: unknown, results: ProviderResult[]) => callback(results)

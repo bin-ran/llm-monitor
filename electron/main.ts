@@ -22,8 +22,11 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
 // 先安装导航/窗口安全策略，确保任何 webContents 创建时就已生效
 appSecurity.install()
 
-const DEFAULT_WIDTH = 780
-const DEFAULT_HEIGHT = 460
+const DEFAULT_WIDTH = 980
+const DEFAULT_HEIGHT = 620
+const MIN_WIDTH = 860
+const MIN_HEIGHT = 540
+const TITLEBAR_HEIGHT = 48
 /** 窗口至少要有这么多落在可视区域内，才算位置可用 */
 const MIN_VISIBLE_SIZE = 120
 
@@ -38,7 +41,13 @@ function getWindow(): BrowserWindow | null {
 /** 还原上次窗口位置；显示器变动导致位置不可用时回落到默认尺寸居中 */
 function resolveWindowBounds(): WindowBounds {
   const saved = configStore.readWindowBounds()
-  if (saved && isBoundsVisible(saved)) return saved
+  if (saved && isBoundsVisible(saved)) {
+    return {
+      ...saved,
+      width: Math.max(saved.width, MIN_WIDTH),
+      height: Math.max(saved.height, MIN_HEIGHT),
+    }
+  }
 
   return { ...getCenteredPosition(), width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT }
 }
@@ -76,16 +85,29 @@ function scheduleSaveBounds(): void {
 function createWindow(): void {
   const bounds = resolveWindowBounds()
 
+  const isWindows = process.platform === 'win32'
+  const initialDark = configStore.readTheme() === 'dark'
+
   win = new BrowserWindow({
     x: bounds.x,
     y: bounds.y,
     width: bounds.width,
     height: bounds.height,
-    minWidth: 780,
-    minHeight: 460,
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT,
     icon: path.join(process.env.VITE_PUBLIC ?? '', 'favicon.ico'),
-    backgroundColor: '#121212',
+    backgroundColor: initialDark ? '#070b12' : '#f2f5f8',
     autoHideMenuBar: true,
+    ...(isWindows
+      ? {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: {
+            color: initialDark ? '#0b1220' : '#ffffff',
+            symbolColor: initialDark ? '#94a3b8' : '#475569',
+            height: TITLEBAR_HEIGHT,
+          },
+        }
+      : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.mjs'),
       nodeIntegration: false,
@@ -153,7 +175,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
-    registerIpcHandlers()
+    registerIpcHandlers(getWindow)
     createWindow()
     balanceRefresher.setMainWindow(win)
     trayController.create(getWindow)
